@@ -81,11 +81,16 @@ h2{font-size:1.15rem;margin:26px 0 10px}
 @keyframes bre{0%,100%{transform:scale(.7)}50%{transform:scale(1.15)}}
 @media (prefers-reduced-motion:reduce){.br.go{animation:none}}
 .pad{display:flex;flex-direction:column;align-items:center;gap:6px}.pad div{display:flex;gap:6px}
+.pf-bar{height:10px;border-radius:99px;background:var(--ln);overflow:hidden;margin:10px 0}.pf-bar div{height:100%;width:0;background:var(--ac);transition:width .3s}
+.pf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:10px}
+.pfb{border:1px solid var(--ln);border-radius:12px;padding:10px 8px;text-align:center;opacity:.55;filter:grayscale(1)}.pfb.on{opacity:1;filter:none;border-color:var(--ac)}
+.pfb i{display:block;font-style:normal;font-size:1.8rem}.pfb b{display:block;font-size:.9rem}.pfb span{display:block;font-size:.75rem;color:var(--mu)}
+@media (prefers-reduced-motion:reduce){.pf-bar div{transition:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><h1 id="title">Hôm nay</h1><span class="sg"><button class="heart" id="sync" aria-label="Đồng bộ giữa các máy">☁️</button><button class="heart" id="theme" aria-label="Đổi giao diện sáng/tối">◐</button></span></div>
+  <div class="top"><h1 id="title">Hôm nay</h1><span class="sg"><button class="heart" id="prof" aria-label="Hồ sơ, huy hiệu và sao lưu">🏅</button><button class="heart" id="sync" aria-label="Đồng bộ giữa các máy">☁️</button><button class="heart" id="theme" aria-label="Đổi giao diện sáng/tối">◐</button></span></div>
   <input class="search" id="q" type="search" placeholder="Tìm ứng dụng" aria-label="Tìm ứng dụng">
   <div class="tabs" id="tabs" role="group" aria-label="Danh mục"></div>
   <div class="sortrow" id="sortrow"><span class="sg"><label for="sort">Sắp xếp</label><select id="sort"><option value="">Mặc định</option><option value="r">Đánh giá cao</option><option value="n">Tên A–Z</option><option value="s">Nhẹ nhất</option></select></span><span class="sg"><label for="age">Độ tuổi</label><select id="age"><option value="">Tất cả</option><option value="4">Từ 4+</option><option value="9">Đến 9+</option><option value="12">Đến 12+</option></select></span></div>
@@ -103,6 +108,7 @@ h2{font-size:1.15rem;margin:26px 0 10px}
 </nav>
 <div class="sheet" id="sheet"><div class="card" id="card" role="dialog" aria-modal="true"></div></div>
 <div class="sheet" id="syncdlg"><div class="card" role="dialog" aria-modal="true" aria-label="Đồng bộ giữa các máy"><button class="close" id="syx" aria-label="Đóng">✕</button><h2 style="margin-top:0">Đồng bộ giữa các máy</h2><p>Dùng chung dữ liệu trên mọi máy, không cần đăng nhập claude.ai. Dữ liệu lưu trên Firebase của chính bạn.</p><div class="rvf"><input id="syu" placeholder="https://ten-du-an-default-rtdb.firebaseio.com" aria-label="Địa chỉ Firebase" autocomplete="off"></div><div class="rvf"><input id="syc" placeholder="Mã đồng bộ (8–40 chữ/số)" aria-label="Mã đồng bộ" autocomplete="off"><button class="get" id="syg">Tạo mã</button></div><div class="rvf"><button class="get on" id="sys">Lưu &amp; bật</button><button class="get" id="syd">Tắt</button></div><h2 style="font-size:1rem;margin:14px 0 6px">Bảng xếp hạng chung (mọi máy chơi game)</h2><div class="rvf"><input id="lbu" placeholder="https://ten-du-an-default-rtdb.firebaseio.com" aria-label="Địa chỉ bảng xếp hạng" autocomplete="off"></div><div class="rvf"><button class="get on" id="lbs">Lưu bảng</button><button class="get" id="lbc">Sao chép link mời</button></div><p id="syst"></p><p>Trên máy khác: nhập cùng địa chỉ và cùng mã. Ai biết mã đều đọc/ghi được dữ liệu, hãy giữ kín. Khi hai máy sửa cùng lúc, bản mới hơn thắng.</p></div></div>
+<div class="sheet" id="profdlg"><div class="card" role="dialog" aria-modal="true" aria-label="Hồ sơ và sao lưu"><button class="close" id="pfx2" aria-label="Đóng">✕</button><h2 style="margin-top:0">Hồ sơ · <span id="pfl"></span></h2><div class="pf-bar"><div id="pfb"></div></div><p id="pfx"></p><p id="pfs"></p><div class="pf-grid" id="pfg"></div><h2 style="font-size:1rem;margin:18px 0 6px">Sao lưu &amp; khôi phục</h2><div class="rvf"><button class="get on" id="pfe">Tải bản sao lưu</button><button class="get" id="pfi">Khôi phục từ file</button></div><input type="file" id="pff" accept="application/json,.json" hidden><div class="rvf" id="pfc" style="display:none"><button class="get on" id="pfok">Xác nhận thay thế dữ liệu</button><button class="get" id="pfno">Hủy</button></div><p id="pfm"></p></div></div>
 <div class="toast" id="toast"></div>
 <div class="run" id="run" hidden></div>
 <script>
@@ -220,7 +226,7 @@ let tmr=null,unsubLB=null;
 const LB_DEFAULT='';/* Dán địa chỉ Firebase vào đây để MỌI máy mở file này tự vào bảng chung, không cần cài gì. */
 const okLB=u=>/^https:\/\/[a-z0-9.-]+\.(firebaseio\.com|firebasedatabase\.app)\/?$/i.test(u);
 const LB_URL=(()=>{try{const q=new URLSearchParams(location.search).get('lb');if(q&&okLB(q.trim())){localStorage.setItem('appstore-lburl',q.trim().replace(/\/+$/,''));history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}
-  try{return(LB_DEFAULT||localStorage.getItem('appstore-lburl')||JSON.parse(localStorage.getItem('appstore-sync')||'{}').url||'').trim().replace(/\/+$/,'')}catch(e){return ''}})();
+  try{return(LB_DEFAULT||(window.KHO_SERVER?location.origin:'')||localStorage.getItem('appstore-lburl')||JSON.parse(localStorage.getItem('appstore-sync')||'{}').url||'').trim().replace(/\/+$/,'')}catch(e){return ''}})();
 const uid=(()=>{let u=L('uid','');if(!u){u=((window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now()+Math.random().toString(36).slice(2)).replace(/[^a-zA-Z0-9]/g,'').slice(0,24);S('uid',u)}return u})();
 const lbUrl=p=>LB_URL.replace(/\/+$/,'')+'/'+p+'.json';
 function localScore(g,sc){if(!(sc>0))return;const k='lb-'+g,a=L(k,[]);a.push({n:L('nick','')||'Bạn',s:sc});a.sort((x,y)=>y.s-x.s);S(k,a.slice(0,10));if(window.__lbRefresh)window.__lbRefresh(g)}
@@ -359,7 +365,7 @@ render();
 
 /* ====== ĐỒNG BỘ GIỮA CÁC MÁY (không cần đăng nhập) ====== */
 (function(){
-const CK='appstore-sync',cfg=()=>{try{return JSON.parse(localStorage.getItem(CK)||'{}')}catch(e){return{}}};
+const CK='appstore-sync',cfg=()=>{try{const c=JSON.parse(localStorage.getItem(CK)||'{}');if(!c.url&&window.KHO_SERVER)return{url:location.origin,code:c.code||'chung'};return c}catch(e){return{}}};
 const skip=k=>!k.startsWith('appstore-')||['appstore-sync','appstore-uid','appstore-sync-t','appstore-local-t','appstore-theme'].includes(k)||k.startsWith('appstore-lb-');
 const snap=()=>{const d={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!skip(k))d[k]=localStorage.getItem(k)}return d};
 const url=()=>{const c=cfg();return c.url&&c.code?c.url.replace(/\/+$/,'')+'/sync-'+c.code+'.json':''};
@@ -379,7 +385,7 @@ async function sync(){const u=url();if(!u||busy)return;busy=true;
     else setMsg('Đã khớp với máy khác lúc '+new Date().toLocaleTimeString('vi-VN'))
   }catch(e){applying=false;setMsg('Chưa đồng bộ được. Kiểm tra mạng, địa chỉ Firebase và rule.')}
   busy=false}
-const dlg=$('syncdlg');let open=()=>{const c=cfg();$('syu').value=c.url||'';$('syc').value=c.code||'';setMsg(url()?(msg||'Đang bật đồng bộ.'):'Chưa bật.');dlg.classList.add('open')};
+const dlg=$('syncdlg');let open=()=>{const c=cfg();$('syu').value=c.url||'';$('syc').value=c.code||'';setMsg(url()?(msg||(window.KHO_SERVER?'Tự động đồng bộ qua máy chủ trong mạng nội bộ, không dùng đám mây.':'Đang bật đồng bộ.')):'Chưa bật.');dlg.classList.add('open')};
 const lbo=open;open=()=>{lbo();$('lbu').value=LB_URL};
 $('lbs').onclick=()=>{const u=$('lbu').value.trim().replace(/\/+$/,'');if(!okLB(u))return setMsg('Địa chỉ phải dạng https://…firebaseio.com hoặc …firebasedatabase.app');raw.call(localStorage,'appstore-lburl',u);location.reload()};
 $('lbc').onclick=async()=>{if(!LB_URL)return setMsg('Hãy lưu địa chỉ bảng trước.');const l=location.origin+location.pathname+'?lb='+encodeURIComponent(LB_URL);try{await navigator.clipboard.writeText(l);setMsg('Đã sao chép. Ai mở link này sẽ vào cùng bảng xếp hạng.')}catch(e){setMsg(l)}};
@@ -393,7 +399,74 @@ $('sys').onclick=()=>{const u=$('syu').value.trim(),c=$('syc').value.trim();
 $('syd').onclick=()=>{localStorage.removeItem(CK);location.reload()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')dlg.classList.remove('open')});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
-if(url()){sync();setInterval(sync,15000)}
+if(url()){sync();setInterval(sync,window.KHO_SERVER?5000:15000)}
+})();
+
+/* ====== HỒ SƠ: CẤP ĐỘ, HUY HIỆU, SAO LƯU ====== */
+(function(){
+const PK='appstore-prof',BLOCK=['appstore-sync','appstore-uid','appstore-sync-t','appstore-local-t','appstore-lburl'];
+let P;try{P=JSON.parse(localStorage.getItem(PK)||'{}')}catch(e){P={}}
+if(!P||typeof P!=='object')P={};
+P.mi=+P.mi||0;P.mf=+P.mf||0;P.mr=+P.mr||0;P.plays=+P.plays||0;P.seen=Array.isArray(P.seen)?P.seen:[];P.days=Array.isArray(P.days)?P.days:[];P.b=P.b&&typeof P.b==='object'?P.b:{};
+const day=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const fmt=t=>new Date(t).toLocaleDateString('vi-VN');
+const streak=()=>{const z=new Set(P.days);let d=new Date();if(!z.has(day(d)))d.setDate(d.getDate()-1);let n=0;while(z.has(day(d))){n++;d.setDate(d.getDate()-1)}return n};
+const rvCount=()=>Object.values(st.rev||{}).reduce((a,x)=>a+(Array.isArray(x)?x.length:0),0);
+const stats=()=>{const xp=10*P.mi+2*P.mf+5*P.mr+5*P.seen.length+3*P.plays+5*P.days.length;return{inst:P.mi,fav:P.mf,rev:P.mr,seen:P.seen.length,plays:P.plays,streak:streak(),days:P.days.length,xp,lv:Math.floor(Math.sqrt(xp/25))+1}};
+const BADGES=[
+{id:'i1',e:'📦',n:'Khởi đầu',d:'Cài ứng dụng đầu tiên',t:s=>s.inst>=1},
+{id:'i5',e:'🧰',n:'Nhà sưu tầm',d:'Cài 5 ứng dụng',t:s=>s.inst>=5},
+{id:'i10',e:'🏪',n:'Kho di động',d:'Cài 10 ứng dụng',t:s=>s.inst>=10},
+{id:'f3',e:'❤️',n:'Tri kỷ',d:'Yêu thích 3 ứng dụng',t:s=>s.fav>=3},
+{id:'r1',e:'✍️',n:'Nhà phê bình',d:'Viết 1 đánh giá',t:s=>s.rev>=1},
+{id:'r5',e:'📝',n:'Cây bút vàng',d:'Viết 5 đánh giá',t:s=>s.rev>=5},
+{id:'o3',e:'🧭',n:'Người khám phá',d:'Mở 3 ứng dụng khác nhau',t:s=>s.seen>=3},
+{id:'o8',e:'🗺️',n:'Nhà thám hiểm',d:'Mở 8 ứng dụng khác nhau',t:s=>s.seen>=8},
+{id:'p1',e:'🎮',n:'Game thủ',d:'Hoàn thành ván đầu tiên',t:s=>s.plays>=1},
+{id:'p10',e:'🔥',n:'Chiến binh',d:'Chơi 10 ván',t:s=>s.plays>=10},
+{id:'p30',e:'👑',n:'Huyền thoại',d:'Chơi 30 ván',t:s=>s.plays>=30},
+{id:'s3',e:'📅',n:'Chăm chỉ',d:'Dùng 3 ngày liên tiếp',t:s=>s.streak>=3},
+{id:'s7',e:'🌟',n:'Bền bỉ',d:'Dùng 7 ngày liên tiếp',t:s=>s.streak>=7},
+{id:'l5',e:'🚀',n:'Lên cấp 5',d:'Đạt cấp 5',t:s=>s.lv>=5}];
+let dirty=false;
+function track(){
+  [['mi',st.inst.size],['mf',st.fav.size],['mr',rvCount()]].forEach(([k,v])=>{if(v>P[k]){P[k]=v;dirty=true}});
+  const t=day();if(!P.days.includes(t)){P.days.push(t);if(P.days.length>400)P.days.shift();dirty=true}
+  const s=stats(),won=BADGES.filter(b=>!P.b[b.id]&&b.t(s));
+  if(won.length){won.forEach(b=>P.b[b.id]=Date.now());dirty=true;setTimeout(()=>toast('🏅 Huy hiệu mới: '+won.map(b=>b.n).join(', ')),1200)}
+  if(dirty){dirty=false;try{localStorage.setItem(PK,JSON.stringify(P))}catch(e){}}
+}
+const _save=save;save=function(){_save.apply(this,arguments);track()};
+const _open=openApp;openApp=function(id){if(!P.seen.includes(id)){P.seen.push(id);dirty=true}const r=_open.apply(this,arguments);track();return r};
+const _ss=submitScore;submitScore=function(g,sc){if(sc>0){P.plays++;dirty=true;track()}return _ss.apply(this,arguments)};
+const dlg=$('profdlg');let pend=null;
+function draw(){const s=stats(),cur=25*(s.lv-1)**2,nxt=25*s.lv**2;
+  $('pfl').textContent='Cấp '+s.lv;$('pfx').textContent=s.xp+' XP · còn '+(nxt-s.xp)+' XP để lên cấp '+(s.lv+1);
+  $('pfb').style.width=Math.round((s.xp-cur)/(nxt-cur)*100)+'%';
+  $('pfs').textContent='🔥 Chuỗi '+s.streak+' ngày · '+s.days+' ngày hoạt động · '+Object.keys(P.b).length+'/'+BADGES.length+' huy hiệu';
+  const g=$('pfg');g.textContent='';
+  BADGES.forEach(b=>{const d=document.createElement('div'),i=document.createElement('i'),n=document.createElement('b'),t=document.createElement('span'),got=P.b[b.id];d.className='pfb'+(got?' on':'');i.textContent=b.e;n.textContent=b.n;t.textContent=got?'Đạt '+fmt(got):b.d;d.append(i,n,t);g.appendChild(d)})}
+$('prof').onclick=()=>{track();draw();$('pfm').textContent='';$('pfc').style.display='none';pend=null;dlg.classList.add('open')};
+$('pfx2').onclick=()=>dlg.classList.remove('open');
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.classList.remove('open')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')dlg.classList.remove('open')});
+$('pfe').onclick=()=>{const d={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('appstore-')&&!BLOCK.includes(k))d[k]=localStorage.getItem(k)}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'kho-ung-dung',v:1,t:Date.now(),d})],{type:'application/json'}));a.download='kho-ung-dung-sao-luu-'+day()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  $('pfm').textContent='Đã tạo file sao lưu ('+Object.keys(d).length+' mục). Mã đồng bộ và định danh máy không nằm trong file.'};
+$('pfi').onclick=()=>$('pff').click();
+$('pff').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{if(f.size>2e6)throw 0;const o=JSON.parse(await f.text());
+    if(!o||o.app!=='kho-ung-dung'||!o.d||typeof o.d!=='object'||Array.isArray(o.d))throw 0;
+    const d={};for(const[k,v]of Object.entries(o.d))if(k.startsWith('appstore-')&&!BLOCK.includes(k)&&typeof v==='string')d[k]=v;
+    if(!Object.keys(d).length)throw 0;pend=d;
+    $('pfm').textContent='File hợp lệ: '+Object.keys(d).length+' mục'+(o.t?', tạo ngày '+fmt(o.t):'')+'. Dữ liệu hiện tại sẽ bị thay thế.';$('pfc').style.display='flex'}
+  catch(x){pend=null;$('pfc').style.display='none';$('pfm').textContent='File không hợp lệ hoặc không phải bản sao lưu của Kho ứng dụng.'}};
+$('pfno').onclick=()=>{pend=null;$('pfc').style.display='none';$('pfm').textContent='Đã hủy.'};
+$('pfok').onclick=()=>{if(!pend)return;
+  for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith('appstore-')&&!BLOCK.includes(k))localStorage.removeItem(k)}
+  for(const[k,v]of Object.entries(pend))localStorage.setItem(k,v);
+  localStorage.setItem('appstore-local-t',String(Date.now()));location.reload()};
+track();
 })();
 </script>
 </body>
