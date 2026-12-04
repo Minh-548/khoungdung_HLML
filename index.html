@@ -102,7 +102,7 @@ h2{font-size:1.15rem;margin:26px 0 10px}
   <button id="nMe"><i>☺</i>Hồ sơ</button>
 </nav>
 <div class="sheet" id="sheet"><div class="card" id="card" role="dialog" aria-modal="true"></div></div>
-<div class="sheet" id="syncdlg"><div class="card" role="dialog" aria-modal="true" aria-label="Đồng bộ giữa các máy"><button class="close" id="syx" aria-label="Đóng">✕</button><h2 style="margin-top:0">Đồng bộ giữa các máy</h2><p>Dùng chung dữ liệu trên mọi máy, không cần đăng nhập claude.ai. Dữ liệu lưu trên Firebase của chính bạn.</p><div class="rvf"><input id="syu" placeholder="https://ten-du-an-default-rtdb.firebaseio.com" aria-label="Địa chỉ Firebase" autocomplete="off"></div><div class="rvf"><input id="syc" placeholder="Mã đồng bộ (8–40 chữ/số)" aria-label="Mã đồng bộ" autocomplete="off"><button class="get" id="syg">Tạo mã</button></div><div class="rvf"><button class="get on" id="sys">Lưu &amp; bật</button><button class="get" id="syd">Tắt</button></div><p id="syst"></p><p>Trên máy khác: nhập cùng địa chỉ và cùng mã. Ai biết mã đều đọc/ghi được dữ liệu, hãy giữ kín. Khi hai máy sửa cùng lúc, bản mới hơn thắng.</p></div></div>
+<div class="sheet" id="syncdlg"><div class="card" role="dialog" aria-modal="true" aria-label="Đồng bộ giữa các máy"><button class="close" id="syx" aria-label="Đóng">✕</button><h2 style="margin-top:0">Đồng bộ giữa các máy</h2><p>Dùng chung dữ liệu trên mọi máy, không cần đăng nhập claude.ai. Dữ liệu lưu trên Firebase của chính bạn.</p><div class="rvf"><input id="syu" placeholder="https://ten-du-an-default-rtdb.firebaseio.com" aria-label="Địa chỉ Firebase" autocomplete="off"></div><div class="rvf"><input id="syc" placeholder="Mã đồng bộ (8–40 chữ/số)" aria-label="Mã đồng bộ" autocomplete="off"><button class="get" id="syg">Tạo mã</button></div><div class="rvf"><button class="get on" id="sys">Lưu &amp; bật</button><button class="get" id="syd">Tắt</button></div><h2 style="font-size:1rem;margin:14px 0 6px">Bảng xếp hạng chung (mọi máy chơi game)</h2><div class="rvf"><input id="lbu" placeholder="https://ten-du-an-default-rtdb.firebaseio.com" aria-label="Địa chỉ bảng xếp hạng" autocomplete="off"></div><div class="rvf"><button class="get on" id="lbs">Lưu bảng</button><button class="get" id="lbc">Sao chép link mời</button></div><p id="syst"></p><p>Trên máy khác: nhập cùng địa chỉ và cùng mã. Ai biết mã đều đọc/ghi được dữ liệu, hãy giữ kín. Khi hai máy sửa cùng lúc, bản mới hơn thắng.</p></div></div>
 <div class="toast" id="toast"></div>
 <div class="run" id="run" hidden></div>
 <script>
@@ -217,14 +217,17 @@ let tmr=null,unsubLB=null;
    Dán địa chỉ Firebase Realtime Database của bạn vào LB_URL, ví dụ:
    const LB_URL='https://ten-du-an-default-rtdb.firebaseio.com';
    Để trống = bảng chỉ lưu trên máy người chơi. */
-const LB_URL=(()=>{try{return(JSON.parse(localStorage.getItem('appstore-sync')||'{}').url||'').trim()}catch(e){return ''}})();
+const LB_DEFAULT='';/* Dán địa chỉ Firebase vào đây để MỌI máy mở file này tự vào bảng chung, không cần cài gì. */
+const okLB=u=>/^https:\/\/[a-z0-9.-]+\.(firebaseio\.com|firebasedatabase\.app)\/?$/i.test(u);
+const LB_URL=(()=>{try{const q=new URLSearchParams(location.search).get('lb');if(q&&okLB(q.trim())){localStorage.setItem('appstore-lburl',q.trim().replace(/\/+$/,''));history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}
+  try{return(LB_DEFAULT||localStorage.getItem('appstore-lburl')||JSON.parse(localStorage.getItem('appstore-sync')||'{}').url||'').trim().replace(/\/+$/,'')}catch(e){return ''}})();
 const uid=(()=>{let u=L('uid','');if(!u){u=((window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now()+Math.random().toString(36).slice(2)).replace(/[^a-zA-Z0-9]/g,'').slice(0,24);S('uid',u)}return u})();
 const lbUrl=p=>LB_URL.replace(/\/+$/,'')+'/'+p+'.json';
 function localScore(g,sc){if(!(sc>0))return;const k='lb-'+g,a=L(k,[]);a.push({n:L('nick','')||'Bạn',s:sc});a.sort((x,y)=>y.s-x.s);S(k,a.slice(0,10));if(window.__lbRefresh)window.__lbRefresh(g)}
 function nickBox(box,list){const f=document.createElement('div');f.className='rvf';f.innerHTML='<input maxlength="20" placeholder="Biệt danh của bạn" aria-label="Biệt danh">';const inp=f.firstChild;inp.value=L('nick','')||'';inp.oninput=()=>S('nick',inp.value.trim()||'Bạn');box.insertBefore(f,list)}
 function rowsTo(list,rows,unit,meId){list.textContent='';rows.forEach((r,i)=>{const d=document.createElement('div'),x=document.createElement('b'),n=document.createElement('span'),c=document.createElement('b');d.className='mr';x.textContent=(i+1)+'.';n.textContent=(r.n||'Bạn')+(meId&&r.id===meId?' (bạn)':'');c.textContent=r.s+' '+unit;d.append(x,n,c);list.appendChild(d)})}
 function localLB(box,list,g,unit){
-  box.querySelector('p').textContent='Bảng này chỉ lưu trên máy bạn.';
+  box.querySelector('p').textContent='Bảng này chỉ lưu trên máy bạn. Bấm ☁️ để nối vào bảng chung.';
   nickBox(box,list);
   const draw=()=>{const a=L('lb-'+g,[]);if(!a.length){list.textContent='Chưa có điểm nào. Chơi một ván để lên bảng!';return}rowsTo(list,a,unit)};
   window.__lbRefresh=gg=>{if(gg===g&&list.isConnected)draw()};draw()}
@@ -376,7 +379,10 @@ async function sync(){const u=url();if(!u||busy)return;busy=true;
     else setMsg('Đã khớp với máy khác lúc '+new Date().toLocaleTimeString('vi-VN'))
   }catch(e){applying=false;setMsg('Chưa đồng bộ được. Kiểm tra mạng, địa chỉ Firebase và rule.')}
   busy=false}
-const dlg=$('syncdlg'),open=()=>{const c=cfg();$('syu').value=c.url||'';$('syc').value=c.code||'';setMsg(url()?(msg||'Đang bật đồng bộ.'):'Chưa bật.');dlg.classList.add('open')};
+const dlg=$('syncdlg');let open=()=>{const c=cfg();$('syu').value=c.url||'';$('syc').value=c.code||'';setMsg(url()?(msg||'Đang bật đồng bộ.'):'Chưa bật.');dlg.classList.add('open')};
+const lbo=open;open=()=>{lbo();$('lbu').value=LB_URL};
+$('lbs').onclick=()=>{const u=$('lbu').value.trim().replace(/\/+$/,'');if(!okLB(u))return setMsg('Địa chỉ phải dạng https://…firebaseio.com hoặc …firebasedatabase.app');raw.call(localStorage,'appstore-lburl',u);location.reload()};
+$('lbc').onclick=async()=>{if(!LB_URL)return setMsg('Hãy lưu địa chỉ bảng trước.');const l=location.origin+location.pathname+'?lb='+encodeURIComponent(LB_URL);try{await navigator.clipboard.writeText(l);setMsg('Đã sao chép. Ai mở link này sẽ vào cùng bảng xếp hạng.')}catch(e){setMsg(l)}};
 $('sync').onclick=open;$('syx').onclick=()=>dlg.classList.remove('open');
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.classList.remove('open')});
 $('syg').onclick=()=>{const b=new Uint8Array(12);crypto.getRandomValues(b);$('syc').value=[...b].map(x=>(x%36).toString(36)).join('')};
