@@ -86,6 +86,8 @@ h2{font-size:1.15rem;margin:26px 0 10px}
 .pfb{border:1px solid var(--ln);border-radius:12px;padding:10px 8px;text-align:center;opacity:.55;filter:grayscale(1)}.pfb.on{opacity:1;filter:none;border-color:var(--ac)}
 .pfb i{display:block;font-style:normal;font-size:1.8rem}.pfb b{display:block;font-size:.9rem}.pfb span{display:block;font-size:.75rem;color:var(--mu)}
 @media (prefers-reduced-motion:reduce){.pf-bar div{transition:none}}
+@media (max-width:440px){.nav button{padding:4px 5px;font-size:.7rem}}
+.top3{display:flex;align-items:center;gap:10px;padding:10px 8px;border-bottom:1px solid var(--ln);border-radius:10px}.top3 .rk{width:30px;text-align:center;font-weight:700}.top3 .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.top3.me{background:color-mix(in srgb,var(--ac) 12%,transparent);box-shadow:inset 3px 0 0 var(--ac)}.top3.gm{cursor:pointer;width:100%;border:0;border-bottom:1px solid var(--ln);background:none;color:var(--tx);font:inherit;text-align:left}.top3 small{display:block;color:var(--mu)}.tph{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 8px}
 </style>
 </head>
 <body>
@@ -104,6 +106,7 @@ h2{font-size:1.15rem;margin:26px 0 10px}
   <button id="nMine"><i>⬇</i>Đã cài</button>
   <button id="nUpd"><i>⟳</i>Cập nhật</button>
   <button id="nFav"><i>♥</i>Yêu thích</button>
+  <button id="nTop"><i>🏆</i>Xếp hạng</button>
   <button id="nMe"><i>☺</i>Hồ sơ</button>
 </nav>
 <div class="sheet" id="sheet"><div class="card" id="card" role="dialog" aria-modal="true"></div></div>
@@ -156,9 +159,9 @@ function toggle(id){const a=APPS.find(x=>x.id===id),o=()=>$("sheet").classList.c
 function btn(a){if(a.id in st.prog)return `<button class="get" data-t="${a.id}" disabled>${Math.round(st.prog[a.id])}%</button>`;const on=st.inst.has(a.id);return `${on?`<button class="get on" data-o="${a.id}">Mở</button>`:`<button class="get" data-t="${a.id}">Nhận</button>`}`}
 function render(){
   const T=st.tab,disc=T==="today";
-  $("title").textContent={today:"Hôm nay",mine:"Đã cài",upd:"Cập nhật",fav:"Yêu thích",me:"Hồ sơ"}[T];
-  [["nToday","today"],["nMine","mine"],["nUpd","upd"],["nFav","fav"],["nMe","me"]].forEach(([i,k])=>$(i).setAttribute("aria-current",T===k));
-  $("tabs").style.display=disc?"flex":"none";$("sortrow").style.display=T==="upd"||T==="me"?"none":"flex";
+  $("title").textContent={today:"Hôm nay",mine:"Đã cài",upd:"Cập nhật",fav:"Yêu thích",me:"Hồ sơ",top:"Xếp hạng"}[T];
+  [["nToday","today"],["nMine","mine"],["nUpd","upd"],["nFav","fav"],["nTop","top"],["nMe","me"]].forEach(([i,k])=>$(i).setAttribute("aria-current",T===k));
+  $("tabs").style.display=disc?"flex":"none";$("sortrow").style.display=T==="upd"||T==="me"||T==="top"?"none":"flex";
   $("tabs").innerHTML=cats.map(c=>`<button class="tab" aria-pressed="${c===st.cat}" data-c="${c}">${c}</button>`).join("");
   const pend=APPS.filter(a=>st.inst.has(a.id)&&a.id%2===0&&!st.upd.has(a.id)).length;
   $("nUpd").innerHTML=`<i>⟳</i>Cập nhật${pend?` <span class="bd">${pend}</span>`:""}`;
@@ -176,6 +179,8 @@ function render(){
 function extras(T,rows){
   $("ua").innerHTML=T==="upd"&&rows.length?`<button class="get on" data-ua="1" style="margin:0 0 10px">Cập nhật tất cả (${rows.length})</button>`:"";
   if(T==="today"&&$("feat").innerHTML)$("feat").insertAdjacentHTML("beforeend",trend());
+  clearInterval(window.__topT);
+  if(T==="top"){$("feat").innerHTML="";$("lh").textContent="Bảng xếp hạng trò chơi";topView();return}
   if(T!=="me")return;
   const nr=Object.values(st.rev).reduce((t,x)=>t+x.length,0);
   $("feat").innerHTML="";$("lh").textContent=st.name?"Xin chào, "+st.name:"Tài khoản của bạn";
@@ -261,6 +266,46 @@ async function showLB(el,g,unit){
       rowsTo(list,rows,unit,uid)}catch(e){list.textContent='Chưa tải được bảng xếp hạng. Kiểm tra kết nối.'}};
   window.__lbRefresh=gg=>{if(gg===g)load()};
   load();t=setInterval(load,10000);unsubLB=()=>clearInterval(t)}
+
+/* ====== TRANG XẾP HẠNG TỔNG HỢP ====== */
+const GAMES=[{k:'quiz',id:9,n:'Đố Vui'},{k:'snake',id:19,n:'Rắn Săn Mồi'},{k:'memory',id:21,n:'Lật Thẻ'},{k:'mole',id:22,n:'Chuột Chũi'},{k:'caro',id:23,n:'Cờ Ca-rô'},{k:'guess',id:24,n:'Đoán Số'},{k:'react',id:25,n:'Phản Xạ'}];
+const MEDAL=['🥇','🥈','🥉'];
+async function fetchBoard(k){
+  if(!LB_URL)return L('lb-'+k,[]).map(r=>({s:r.s,n:String(r.n||'Bạn').slice(0,20),me:false}));
+  const r=await fetch(lbUrl('lb-'+k));if(!r.ok)throw new Error(r.status);const o=(await r.json())||{};
+  return Object.entries(o).filter(([a,v])=>v&&typeof v.s==='number').map(([a,v])=>({s:v.s,n:String(v.n||'Ẩn danh').slice(0,20),me:a===uid})).sort((a,b)=>b.s-a.s)}
+function mk(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function topRow(i,r){const d=mk('div','top3'+(r.me?' me':'')),n=mk('span','nm',r.n+(r.me?' (bạn)':''));d.append(mk('span','rk',MEDAL[i]||(i+1)+'.'),n,mk('b',null,r.s+' điểm'));return d}
+function drawOne(body,rows,g){
+  const a=APPS.find(x=>x.id===g.id);body.textContent='';
+  const h=mk('div','tph');h.append(mk('b',null,a.e+' '+a.n));h.insertAdjacentHTML('beforeend',btn(a));body.appendChild(h);
+  if(!rows.length){body.appendChild(mk('div','empty','Chưa có ai trên bảng. Hãy là người đầu tiên!'));return}
+  rows.slice(0,10).forEach((r,i)=>body.appendChild(topRow(i,r)));
+  const mi=rows.findIndex(r=>r.me);
+  if(mi>=10){body.appendChild(mk('div','mu','· · ·'));body.appendChild(topRow(mi,rows[mi]))}
+  body.appendChild(mk('p','mu','Có '+rows.length+' người chơi trên bảng này.'))}
+function drawAll(body,all){
+  body.textContent='';
+  GAMES.forEach((g,i)=>{const a=APPS.find(x=>x.id===g.id),rows=all[i],b=document.createElement('button');
+    b.className='top3 gm';b.setAttribute('aria-label','Xem bảng '+g.n);
+    const t=mk('span','nm',a.e+' '+g.n),sm=mk('small',null,rows.length?'🥇 '+rows[0].n+(rows[0].me?' (bạn)':'')+' · '+rows[0].s+' điểm':'Chưa có ai · hãy là người đầu tiên');
+    t.appendChild(sm);b.append(t,mk('span',null,rows.length?rows.length+' người ›':'›'));
+    b.onclick=()=>{st.lg=g.k;topView()};body.appendChild(b)})}
+function topView(){
+  clearInterval(window.__topT);
+  const list=$("list"),g=st.lg||'all';list.textContent='';
+  const wrap=mk('div');wrap.style.padding='12px 0';
+  const chips=mk('div','tabs');chips.style.paddingTop='0';
+  [['all','🏆 Tổng quan'],...GAMES.map(x=>[x.k,APPS.find(a=>a.id===x.id).e+' '+x.n])].forEach(([k,t])=>{const b=mk('button','tab',t);b.setAttribute('aria-pressed',k===g);b.onclick=()=>{st.lg=k;topView()};chips.appendChild(b)});
+  const note=mk('p','mu',LB_URL?'Bảng chung cho mọi người, tự cập nhật mỗi 10 giây.':'Bảng này chỉ lưu trên máy bạn. Bấm ☁️ để nối vào bảng chung.');note.style.fontSize='.85rem';
+  const body=mk('div',null,'Đang tải…');body.setAttribute('aria-live','polite');
+  wrap.append(chips,note,body);list.appendChild(wrap);
+  const gm=GAMES.find(x=>x.k===g);
+  const load=async()=>{if(!body.isConnected||st.tab!=='top'){clearInterval(window.__topT);return}
+    try{if(gm){const rows=await fetchBoard(gm.k);if(body.isConnected)drawOne(body,rows,gm)}
+      else{const all=await Promise.all(GAMES.map(x=>fetchBoard(x.k)));if(body.isConnected)drawAll(body,all)}}
+    catch(e){body.textContent='Chưa tải được bảng xếp hạng. Kiểm tra kết nối.'}};
+  load();window.__topT=setInterval(load,10000)}
 function closeRun(){if(unsubLB){unsubLB();unsubLB=null}clearInterval(tmr);tmr=null;document.onkeydown=null;$("run").hidden=true;$("run").innerHTML=""}
 function openApp(id){const a=APPS.find(x=>x.id===id),r=$("run");
   r.innerHTML=`<div class="rh" style="background:linear-gradient(145deg,${a.g[0]},${a.g[1]})"><button class="close" id="rx" aria-label="Đóng ứng dụng" style="float:none">✕</button><b>${a.e} ${a.n}</b></div><div class="rb" id="rb"></div>`;
@@ -411,6 +456,7 @@ $("theme").onclick=()=>{const cur=root.dataset.theme||(matchMedia("(prefers-colo
 try{st.name=localStorage.getItem("appstore-name")||""}catch(e){}
 $("age").addEventListener("change",e=>{st.age=e.target.value;render()});
 $("nMe").onclick=()=>{st.tab="me";render()};
+$("nTop").onclick=()=>{st.tab="top";render()};
 render();
 
 /* ====== ĐỒNG BỘ GIỮA CÁC MÁY (không cần đăng nhập) ====== */
