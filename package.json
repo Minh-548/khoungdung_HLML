@@ -1,0 +1,68 @@
+// Máy chủ nội bộ cho Kho ứng dụng: không đám mây, không cần cài thêm gói nào.
+// Chạy:  node server.js   (cần Node.js 16 trở lên)
+// Mở địa chỉ in ra trên mọi máy cùng mạng Wi-Fi/LAN, dữ liệu tự đồng bộ.
+const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
+const PORT = +process.env.PORT || 8080;
+const HTML = path.join(__dirname, 'kho-ung-dung.html');
+const DB = path.join(__dirname, 'kho-ung-dung-data.json');
+const BAD = new Set(['__proto__', 'constructor', 'prototype']);
+let db = {};
+try { db = JSON.parse(fs.readFileSync(DB, 'utf8')) || {}; } catch (e) { db = {}; }
+let timer = null;
+function persist() {
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    try { fs.writeFileSync(DB + '.tmp', JSON.stringify(db)); fs.renameSync(DB + '.tmp', DB); }
+    catch (e) { console.error('Không ghi được dữ liệu:', e.message); }
+  }, 300);
+}
+function segs(u) {
+  let p; try { p = decodeURIComponent(u.split('?')[0]); } catch (e) { return null; }
+  if (!p.endsWith('.json')) return null;
+  const a = p.slice(1, -5).split('/');
+  if (!a.length || !/^(sync|lb)-/.test(a[0])) return null;
+  if (!a.every(x => /^[A-Za-z0-9_-]{1,64}$/.test(x) && !BAD.has(x))) return null;
+  return a;
+}
+function send(res, code, body, type) {
+  res.writeHead(code, { 'Content-Type': type || 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(body);
+}
+http.createServer((req, res) => {
+  const url = req.url || '/';
+  if (req.method === 'GET' && (url === '/' || url.startsWith('/index.html') || url.startsWith('/kho-ung-dung.html') || url.startsWith('/?'))) {
+    try {
+      const h = fs.readFileSync(HTML, 'utf8').replace('<script>', '<script>window.KHO_SERVER=1;</script>\n<script>');
+      return send(res, 200, h, 'text/html; charset=utf-8');
+    } catch (e) { return send(res, 500, 'Không tìm thấy kho-ung-dung.html cạnh server.js', 'text/plain; charset=utf-8'); }
+  }
+  const a = segs(url);
+  if (!a) return send(res, 404, 'null');
+  if (req.method === 'GET') {
+    let n = db; for (const k of a) { n = n && typeof n === 'object' && Object.prototype.hasOwnProperty.call(n, k) ? n[k] : null; }
+    return send(res, 200, JSON.stringify(n === undefined ? null : n));
+  }
+  if (req.method === 'PUT') {
+    let size = 0; const parts = [];
+    req.on('data', c => { size += c.length; if (size > 2e6) { res.writeHead(413); res.end(); req.destroy(); } else parts.push(c); });
+    req.on('end', () => {
+      if (size > 2e6) return;
+      let v; try { v = JSON.parse(Buffer.concat(parts).toString('utf8')); } catch (e) { return send(res, 400, '{"error":"json"}'); }
+      let n = db;
+      for (let i = 0; i < a.length - 1; i++) {
+        if (!Object.prototype.hasOwnProperty.call(n, a[i]) || typeof n[a[i]] !== 'object' || n[a[i]] === null) n[a[i]] = {};
+        n = n[a[i]];
+      }
+      n[a[a.length - 1]] = v; persist();
+      send(res, 200, JSON.stringify(v));
+    });
+    return;
+  }
+  send(res, 405, '{"error":"method"}');
+}).listen(PORT, '0.0.0.0', () => {
+  console.log('Kho ứng dụng đang chạy. Mở một trong các địa chỉ này trên MỌI máy cùng mạng:');
+  console.log('  http://localhost:' + PORT);
+  for (const l of Object.values(os.networkInterfaces()))
+    for (const i of l || []) if (i.family === 'IPv4' && !i.internal) console.log('  http://' + i.address + ':' + PORT);
+  console.log('Dữ liệu lưu trong: ' + DB + '\nNhấn Ctrl+C để dừng.');
+});
