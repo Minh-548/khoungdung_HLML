@@ -132,7 +132,12 @@ const APPS=[
 {id:17,n:"Nấu Ăn Nhanh",c:"Phong cách sống",s:"Món ngon dưới 20 phút",e:"🍳",g:["#ffb347","#e0661a"],r:4.5,sz:"66 MB",a:"4+",d:"Công thức cho người ở trọ: ít nguyên liệu, ít dụng cụ, có hẹn giờ từng bước."},
 {id:18,n:"Thời Tiết Hôm Nay",c:"Tiện ích",s:"Dự báo mưa theo giờ",e:"⛅",g:["#6ab7ff","#2a5bd7"],r:4.6,sz:"28 MB",a:"4+",d:"Cảnh báo mưa trước giờ ra khỏi nhà và gợi ý mang áo mưa hay ô."},
 {id:19,n:"Rắn Săn Mồi Neon",c:"Trò chơi",s:"Arcade giải trí giữa giờ",e:"🐍",g:["#2de2a6","#0b5f8a"],r:4.3,sz:"35 MB",a:"4+",d:"Bản rắn săn mồi cổ điển với màn chơi neon và bảng điểm cao."},
-{id:20,n:"Podcast Sinh Viên",c:"Âm nhạc",s:"Nghe chuyện học và nghề",e:"🎙️",g:["#9a7bff","#4a2fa8"],r:4.4,sz:"52 MB",a:"4+",d:"Tập ngắn về kỹ năng, thực tập và định hướng nghề nghiệp."}
+{id:20,n:"Podcast Sinh Viên",c:"Âm nhạc",s:"Nghe chuyện học và nghề",e:"🎙️",g:["#9a7bff","#4a2fa8"],r:4.4,sz:"52 MB",a:"4+",d:"Tập ngắn về kỹ năng, thực tập và định hướng nghề nghiệp."},
+{id:21,n:"Lật Thẻ Trí Nhớ",c:"Trò chơi",s:"Tìm cặp thẻ giống nhau",e:"🃏",g:["#ff9ad5","#9b3dd1"],r:4.6,sz:"18 MB",a:"4+",d:"Lật thẻ, nhớ vị trí và ghép đủ 8 cặp với ít lượt nhất để lên bảng xếp hạng."},
+{id:22,n:"Đập Chuột Chũi",c:"Trò chơi",s:"30 giây phản xạ nhanh",e:"🔨",g:["#b5835a","#6b3f1d"],r:4.4,sz:"21 MB",a:"4+",d:"Chuột chũi thò lên từ 9 cái hố, bạn có 30 giây để đập được càng nhiều càng tốt."},
+{id:23,n:"Cờ Ca-rô Mini",c:"Trò chơi",s:"Đấu 3×3 với máy",e:"❌",g:["#5b8cff","#1b2f9e"],r:4.5,sz:"12 MB",a:"4+",d:"Bàn cờ 3×3 gọn nhẹ. Có 3 độ khó; ở mức Khó máy chơi gần như không sai nước nào, hòa cũng là thành tích."},
+{id:24,n:"Đoán Số Bí Mật",c:"Trò chơi",s:"Cao hơn hay thấp hơn?",e:"🔢",g:["#3ddc97","#0b7a6e"],r:4.3,sz:"9 MB",a:"4+",d:"Đoán số từ 1 đến 100 trong 10 lượt. Càng đoán trúng sớm, điểm càng cao."},
+{id:25,n:"Thử Tốc Độ Phản Xạ",c:"Trò chơi",s:"Bạn nhanh đến đâu?",e:"⚡",g:["#ffd84d","#e5484d"],r:4.5,sz:"8 MB",a:"4+",d:"Chờ màn hình đổi màu rồi bấm thật nhanh. Phản xạ càng nhanh, điểm càng cao."}
 ];
 const cats=["Tất cả",...new Set(APPS.map(a=>a.c))];
 let st={cat:"Tất cả",q:"",tab:"today",sort:"",inst:new Set(),fav:new Set(),upd:new Set(),rev:{},prog:{},age:"",name:"",rs:0};
@@ -352,6 +357,51 @@ const MINI={
 20:el=>{const E=[['Cách học hiệu quả',8],['Xin thực tập năm 2',12],['Chọn nghề thế nào',10]];let ls=L('g20',[]),cur=-1,p=0;
   const draw=()=>{el.innerHTML=E.map((e,i)=>`<div class="mr"><span><b>${e[0]}</b><br><small class="mu">${e[1]} phút${ls.includes(i)?' · đã nghe':''}</small>${cur===i?`<br><progress value="${p}" max="${e[1]*60}" style="width:100%"></progress>`:''}</span><button class="get on" data-mp="${i}">${cur===i&&tmr?'Dừng':'Phát'}</button></div>`).join('')+`<p class="mu">Bản mô phỏng: tiến trình chạy nhanh gấp 10 lần và chưa có âm thanh.</p>`;
     el.querySelectorAll('[data-mp]').forEach(b=>b.onclick=()=>{const i=+b.dataset.mp;clearInterval(tmr);if(tmr&&cur===i){tmr=null;draw();return}if(cur!==i)p=0;cur=i;tmr=setInterval(()=>{p+=10;if(p>=E[i][1]*60){clearInterval(tmr);tmr=null;if(!ls.includes(i)){ls.push(i);S('g20',ls)}cur=-1}draw()},1000);draw()})};draw()},
+21:el=>{const E=['🍎','🍌','🍇','🍓','🥝','🍉','🍒','🍋'];let c,op,mv,mt,lock;
+  const rs=()=>{c=[...E,...E].sort(()=>Math.random()-.5).map(e=>({e,o:0,m:0}));op=[];mv=0;mt=0;lock=0;draw()};
+  const draw=()=>{el.innerHTML=`<p>Lượt: ${mv} · Đã ghép: ${mt}/8</p><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${c.map((x,i)=>`<button class="opt" style="margin:0;text-align:center;font-size:1.8rem;min-height:68px" data-k="${i}" aria-label="Thẻ ${i+1}">${x.o||x.m?x.e:'❓'}</button>`).join('')}</div>`;
+    el.querySelectorAll('[data-k]').forEach(bt=>bt.onclick=()=>{const i=+bt.dataset.k,x=c[i];if(lock||x.o||x.m)return;x.o=1;op.push(i);
+      if(op.length<2){draw();return}
+      mv++;const[a,b2]=op;
+      if(c[a].e===c[b2].e){c[a].m=c[b2].m=1;c[a].o=c[b2].o=0;op=[];mt++;draw();
+        if(mt===8){const s=Math.max(1,100-(mv-8)*5);toast('Hoàn thành! '+s+' điểm');submitScore('memory',s);
+          el.insertAdjacentHTML('beforeend',`<p><b>Xong sau ${mv} lượt · ${s} điểm</b></p><div class="rvf"><button class="get on" id="rs">Chơi lại</button></div>`);el.querySelector('#rs').onclick=rs;showLB(el,'memory','điểm')}}
+      else{lock=1;draw();setTimeout(()=>{if(!el.isConnected)return;c[a].o=c[b2].o=0;op=[];lock=0;draw()},700)}})};rs()},
+22:el=>{let sc=0,n=0,h=-1,run=0,hi=L('g22',0),played=0;
+  el.innerHTML='<div id="bd"></div>';showLB(el,'mole','điểm');
+  const draw=()=>{el.querySelector('#bd').innerHTML=`<p>Điểm: <b>${sc}</b> · Còn ${Math.ceil(n*.6)}s · Cao nhất: ${hi}</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">${[...Array(9)].map((_,i)=>`<button class="opt" style="margin:0;text-align:center;font-size:2.2rem;min-height:84px" data-h="${i}" aria-label="Hố ${i+1}">${i===h?'🐹':'🕳️'}</button>`).join('')}</div>`+(run?'':`<div class="rvf"><button class="get on" id="go">${played?'Chơi lại':'Bắt đầu'}</button></div>`);
+    el.querySelectorAll('[data-h]').forEach(bt=>bt.onclick=()=>{if(run&&+bt.dataset.h===h){sc++;h=-1;draw()}});
+    const g=el.querySelector('#go');if(g)g.onclick=()=>{sc=0;n=50;run=1;played=1;h=-1;clearInterval(tmr);
+      tmr=setInterval(()=>{n--;if(n<=0){clearInterval(tmr);run=0;h=-1;if(sc>hi){hi=sc;S('g22',hi)}submitScore('mole',sc);toast('Hết giờ! Bạn đập được '+sc);draw();return}h=Math.floor(Math.random()*9);draw()},600);draw()}};
+  n=50;draw();n=50},
+23:el=>{let b,over,msg,w=L('g23',0),lv=L('g23l',1);const WL=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  const win=(q,p)=>WL.some(l=>l.every(i=>q[i]===p)),full=q=>q.every(x=>x);
+  const mm=(q,p)=>{if(win(q,'O'))return 1;if(win(q,'X'))return -1;if(full(q))return 0;let r=p==='O'?-2:2;q.forEach((x,i)=>{if(x)return;q[i]=p;const v=mm(q,p==='O'?'X':'O');q[i]=null;r=p==='O'?Math.max(r,v):Math.min(r,v)});return r};
+  const ai=()=>{const e=[];b.forEach((x,i)=>{if(!x)e.push(i)});if(Math.random()<[.3,.1,0][lv])return e[Math.floor(Math.random()*e.length)];let bi=e[0],bv=-2;e.forEach(i=>{b[i]='O';const v=mm(b,'X');b[i]=null;if(v>bv){bv=v;bi=i}});return bi};
+  el.innerHTML='<div id="bd"></div>';showLB(el,'caro','điểm');
+  const rs=()=>{b=Array(9).fill(null);over=0;msg='Bạn là ❌, đi trước.';draw()};
+  const draw=()=>{el.querySelector('#bd').innerHTML=`<div class="rvf"><select id="lv" aria-label="Độ khó"><option value="0">Dễ (+1 điểm/thắng)</option><option value="1">Vừa (+2 điểm/thắng)</option><option value="2">Khó (+3 thắng, +1 hòa)</option></select></div><p>Điểm của bạn: <b>${w}</b></p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${b.map((x,i)=>`<button class="opt" style="margin:0;text-align:center;font-size:2.2rem;min-height:84px" data-c="${i}" aria-label="Ô ${i+1}">${x==='X'?'❌':x==='O'?'⭕':''}</button>`).join('')}</div><p><b>${msg}</b></p><div class="rvf"><button class="get on" id="nw">Ván mới</button></div>`;
+    el.querySelector('#nw').onclick=rs;const sl=el.querySelector('#lv');sl.value=lv;sl.onchange=()=>{lv=+sl.value;S('g23l',lv);rs()};const dw=()=>{over=1;msg='Hòa nhau.';if(lv===2){w++;S('g23',w);msg+=' +1 điểm';draw();submitScore('caro',w)}else draw()};
+    el.querySelectorAll('[data-c]').forEach(bt=>bt.onclick=()=>{const i=+bt.dataset.c;if(over||b[i])return;b[i]='X';
+      if(win(b,'X')){over=1;msg='Bạn thắng! 🎉 +'+(lv+1);w+=lv+1;S('g23',w);draw();submitScore('caro',w);return}
+      if(full(b)){dw();return}
+      b[ai()]='O';if(win(b,'O')){over=1;msg='Máy thắng. Thử lại nhé!'}else if(full(b)){dw();return}else msg='Đến lượt bạn.';draw()})};rs()},
+24:el=>{let n,tr,hist,done;
+  el.innerHTML='<div id="bd"></div>';showLB(el,'guess','điểm');
+  const rs=()=>{n=1+Math.floor(Math.random()*100);tr=0;hist=[];done=0;draw()};
+  const draw=()=>{el.querySelector('#bd').innerHTML=`<p>Mình nghĩ một số từ 1 đến 100. Lượt: ${tr}/10</p><div class="rvf"><input id="gn" type="number" min="1" max="100" inputmode="numeric" aria-label="Số đoán" ${done?'disabled':''}><button class="get on" id="gb">${done?'Ván mới':'Đoán'}</button></div>`+hist.map(x=>`<div class="mr">${x}</div>`).join('');
+    const i=el.querySelector('#gn'),g=el.querySelector('#gb');if(!done)i.focus();
+    i.onkeydown=e=>{if(e.key==='Enter')g.click()};
+    g.onclick=()=>{if(done){rs();return}const v=+i.value;if(!Number.isInteger(v)||v<1||v>100){toast('Nhập số nguyên từ 1 đến 100');return}
+      tr++;if(v===n){done=1;const s=11-tr;hist.unshift(`🎉 ${v} – đúng rồi! +${s} điểm`);draw();submitScore('guess',s);return}
+      hist.unshift(v+(v<n?' – cao hơn ⬆️':' – thấp hơn ⬇️'));if(tr>=10){done=1;hist.unshift('Hết lượt! Số đúng là '+n)}draw()}};rs()},
+25:el=>{let ph='idle',t0=0,to=0,best=L('g25',0);
+  el.innerHTML='<div id="bd"></div>';showLB(el,'react','điểm');
+  const draw=(tx,bg)=>{el.querySelector('#bd').innerHTML=`<button class="card2" id="rb" style="background:${bg};color:#fff;min-height:200px;border:0">${tx}</button><p class="mu" style="text-align:center">Điểm = 1000 − thời gian phản xạ (ms). Cao nhất: ${best}</p>`;el.querySelector('#rb').onclick=click};
+  const click=()=>{if(ph==='idle'){ph='wait';draw('Chờ màn hình chuyển xanh…','#c4163a');to=setTimeout(()=>{if(!el.isConnected)return;ph='go';t0=performance.now();draw('BẤM NGAY!','#0f8f6a')},1500+Math.random()*2500)}
+    else if(ph==='wait'){clearTimeout(to);ph='idle';draw('Bấm quá sớm! Chạm để thử lại','#3a4fb8')}
+    else{const ms=Math.round(performance.now()-t0),s=Math.max(1,1000-ms);ph='idle';if(s>best){best=s;S('g25',best)}submitScore('react',s);draw(ms+' ms → '+s+' điểm. Chạm để chơi lại','#3a4fb8')}};
+  draw('Chạm để bắt đầu','#3a4fb8')},
 x:(el,a)=>{el.innerHTML=`<p>${a.d}</p><p class="mu">Bản dùng thử của ứng dụng này chưa có đầy đủ tính năng. Bạn có thể ghi chú tạm bên dưới.</p><textarea class="search" id="nt" rows="6" aria-label="Ghi chú" placeholder="Ghi chú của bạn"></textarea>`;
   const t=el.querySelector("#nt");t.value=L("n"+a.id,"");t.oninput=()=>S("n"+a.id,t.value)}
 };
@@ -407,12 +457,12 @@ if(url()){sync();setInterval(sync,window.KHO_SERVER?5000:15000)}
 const PK='appstore-prof',BLOCK=['appstore-sync','appstore-uid','appstore-sync-t','appstore-local-t','appstore-lburl'];
 let P;try{P=JSON.parse(localStorage.getItem(PK)||'{}')}catch(e){P={}}
 if(!P||typeof P!=='object')P={};
-P.mi=+P.mi||0;P.mf=+P.mf||0;P.mr=+P.mr||0;P.plays=+P.plays||0;P.seen=Array.isArray(P.seen)?P.seen:[];P.days=Array.isArray(P.days)?P.days:[];P.b=P.b&&typeof P.b==='object'?P.b:{};
+P.mi=+P.mi||0;P.mf=+P.mf||0;P.mr=+P.mr||0;P.plays=+P.plays||0;P.seen=Array.isArray(P.seen)?P.seen:[];P.days=Array.isArray(P.days)?P.days:[];P.b=P.b&&typeof P.b==='object'?P.b:{};P.bs=P.bs&&typeof P.bs==='object'&&!Array.isArray(P.bs)?P.bs:{};P.gs=Array.isArray(P.gs)?P.gs:[];P.nt=+P.nt||0;P.er=+P.er||0;
 const day=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const fmt=t=>new Date(t).toLocaleDateString('vi-VN');
 const streak=()=>{const z=new Set(P.days);let d=new Date();if(!z.has(day(d)))d.setDate(d.getDate()-1);let n=0;while(z.has(day(d))){n++;d.setDate(d.getDate()-1)}return n};
 const rvCount=()=>Object.values(st.rev||{}).reduce((a,x)=>a+(Array.isArray(x)?x.length:0),0);
-const stats=()=>{const xp=10*P.mi+2*P.mf+5*P.mr+5*P.seen.length+3*P.plays+5*P.days.length;return{inst:P.mi,fav:P.mf,rev:P.mr,seen:P.seen.length,plays:P.plays,streak:streak(),days:P.days.length,xp,lv:Math.floor(Math.sqrt(xp/25))+1}};
+const stats=()=>{const xp=10*P.mi+2*P.mf+5*P.mr+5*P.seen.length+3*P.plays+5*P.days.length;return{inst:P.mi,fav:P.mf,rev:P.mr,seen:P.seen.length,plays:P.plays,streak:streak(),days:P.days.length,xp,lv:Math.floor(Math.sqrt(xp/25))+1,bs:P.bs,gs:P.gs.length,nt:P.nt,er:P.er}};
 const BADGES=[
 {id:'i1',e:'📦',n:'Khởi đầu',d:'Cài ứng dụng đầu tiên',t:s=>s.inst>=1},
 {id:'i5',e:'🧰',n:'Nhà sưu tầm',d:'Cài 5 ứng dụng',t:s=>s.inst>=5},
@@ -427,10 +477,38 @@ const BADGES=[
 {id:'p30',e:'👑',n:'Huyền thoại',d:'Chơi 30 ván',t:s=>s.plays>=30},
 {id:'s3',e:'📅',n:'Chăm chỉ',d:'Dùng 3 ngày liên tiếp',t:s=>s.streak>=3},
 {id:'s7',e:'🌟',n:'Bền bỉ',d:'Dùng 7 ngày liên tiếp',t:s=>s.streak>=7},
-{id:'l5',e:'🚀',n:'Lên cấp 5',d:'Đạt cấp 5',t:s=>s.lv>=5}];
+{id:'l5',e:'🚀',n:'Lên cấp 5',d:'Đạt cấp 5',t:s=>s.lv>=5},
+{id:'l10',e:'🎖️',n:'Lên cấp 10',d:'Đạt cấp 10',t:s=>s.lv>=10},
+{id:'i20',e:'🗄️',n:'Tủ ứng dụng',d:'Cài 20 ứng dụng',t:s=>s.inst>=20},
+{id:'i25',e:'🏬',n:'Sở hữu cả kho',d:'Cài đủ 25 ứng dụng',t:s=>s.inst>=25},
+{id:'f10',e:'💖',n:'Người sành chọn',d:'Yêu thích 10 ứng dụng',t:s=>s.fav>=10},
+{id:'r10',e:'🖋️',n:'Nhà bình luận',d:'Viết 10 đánh giá',t:s=>s.rev>=10},
+{id:'o15',e:'🌍',n:'Du hành kho',d:'Mở 15 ứng dụng khác nhau',t:s=>s.seen>=15},
+{id:'o25',e:'🛰️',n:'Đã thấy tất cả',d:'Mở đủ 25 ứng dụng',t:s=>s.seen>=25},
+{id:'p50',e:'⚔️',n:'Cao thủ',d:'Chơi 50 ván',t:s=>s.plays>=50},
+{id:'p100',e:'🏆',n:'Vô địch',d:'Chơi 100 ván',t:s=>s.plays>=100},
+{id:'g3',e:'🎯',n:'Đa tài',d:'Chơi 3 trò chơi khác nhau',t:s=>s.gs>=3},
+{id:'g7',e:'🎪',n:'Bậc thầy giải trí',d:'Chơi đủ 7 trò có bảng xếp hạng',t:s=>s.gs>=7},
+{id:'rx1',e:'⚡',n:'Nhanh như chớp',d:'Phản xạ dưới 250 ms',t:s=>(s.bs.react||0)>=750},
+{id:'rx2',e:'🌩️',n:'Tia sét',d:'Phản xạ dưới 180 ms',t:s=>(s.bs.react||0)>=820},
+{id:'m1',e:'👀',n:'Mắt tinh',d:'Lật thẻ đạt từ 70 điểm',t:s=>(s.bs.memory||0)>=70},
+{id:'m2',e:'🐘',n:'Trí nhớ voi',d:'Lật thẻ đạt 100 điểm',t:s=>(s.bs.memory||0)>=100},
+{id:'h1',e:'🐹',n:'Thợ săn chuột',d:'Đập 15 chuột trong một ván',t:s=>(s.bs.mole||0)>=15},
+{id:'h2',e:'🔨',n:'Búa thần',d:'Đập 25 chuột trong một ván',t:s=>(s.bs.mole||0)>=25},
+{id:'q1',e:'🕵️',n:'Thám tử số',d:'Đoán trúng số trong 3 lượt',t:s=>(s.bs.guess||0)>=8},
+{id:'q2',e:'🔮',n:'Đọc vị',d:'Đoán trúng ngay lượt đầu',t:s=>(s.bs.guess||0)>=10},
+{id:'c1',e:'♟️',n:'Kỳ thủ',d:'Đạt 10 điểm ở Cờ Ca-rô',t:s=>(s.bs.caro||0)>=10},
+{id:'c2',e:'🧠',n:'Đại kiện tướng',d:'Đạt 30 điểm ở Cờ Ca-rô',t:s=>(s.bs.caro||0)>=30},
+{id:'n1',e:'🐍',n:'Rắn con',d:'Đạt 10 điểm ở Rắn Săn Mồi',t:s=>(s.bs.snake||0)>=10},
+{id:'n2',e:'🐉',n:'Rắn thần',d:'Đạt 30 điểm ở Rắn Săn Mồi',t:s=>(s.bs.snake||0)>=30},
+{id:'s14',e:'🔥',n:'Kiên trì',d:'Dùng 14 ngày liên tiếp',t:s=>s.streak>=14},
+{id:'s30',e:'💎',n:'Không ngừng nghỉ',d:'Dùng 30 ngày liên tiếp',t:s=>s.streak>=30},
+{id:'nt',e:'🌙',n:'Cú đêm',d:'Dùng ứng dụng sau 22 giờ',t:s=>s.nt>0},
+{id:'er',e:'🌅',n:'Chim sớm',d:'Dùng ứng dụng lúc 5–7 giờ sáng',t:s=>s.er>0}];
 let dirty=false;
 function track(){
   [['mi',st.inst.size],['mf',st.fav.size],['mr',rvCount()]].forEach(([k,v])=>{if(v>P[k]){P[k]=v;dirty=true}});
+  const hr=new Date().getHours();if((hr>=22||hr<5)&&!P.nt){P.nt=1;dirty=true}if(hr>=5&&hr<7&&!P.er){P.er=1;dirty=true}
   const t=day();if(!P.days.includes(t)){P.days.push(t);if(P.days.length>400)P.days.shift();dirty=true}
   const s=stats(),won=BADGES.filter(b=>!P.b[b.id]&&b.t(s));
   if(won.length){won.forEach(b=>P.b[b.id]=Date.now());dirty=true;setTimeout(()=>toast('🏅 Huy hiệu mới: '+won.map(b=>b.n).join(', ')),1200)}
@@ -438,7 +516,7 @@ function track(){
 }
 const _save=save;save=function(){_save.apply(this,arguments);track()};
 const _open=openApp;openApp=function(id){if(!P.seen.includes(id)){P.seen.push(id);dirty=true}const r=_open.apply(this,arguments);track();return r};
-const _ss=submitScore;submitScore=function(g,sc){if(sc>0){P.plays++;dirty=true;track()}return _ss.apply(this,arguments)};
+const _ss=submitScore;submitScore=function(g,sc){if(sc>0){P.plays++;P.bs[g]=Math.max(P.bs[g]||0,sc);if(!P.gs.includes(g))P.gs.push(g);dirty=true;track()}return _ss.apply(this,arguments)};
 const dlg=$('profdlg');let pend=null;
 function draw(){const s=stats(),cur=25*(s.lv-1)**2,nxt=25*s.lv**2;
   $('pfl').textContent='Cấp '+s.lv;$('pfx').textContent=s.xp+' XP · còn '+(nxt-s.xp)+' XP để lên cấp '+(s.lv+1);
